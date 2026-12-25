@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>云海九州 · 开放世界</title>
+<link rel="icon" href="assets/orb.webp">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6fae7d;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: #fff; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .panel { background: linear-gradient(160deg, rgba(8,38,48,.90), rgba(18,54,44,.84));
+    border: 1px solid rgba(255,214,130,.8); border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.18); backdrop-filter: blur(7px); }
+  #hud { position: absolute; top: 12px; left: 12px; padding: 10px 14px; min-width: 262px; z-index: 5; }
+  #hud .name { font-size: 19px; font-weight: 800; color: #ffe2a0; letter-spacing: 1px; }
+  #hud .name span { font-size: 13px; color: #9be7ff; margin-left: 8px; }
+  .bar { height: 13px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px; overflow: hidden; margin-top: 6px; position: relative; }
+  .bar i { display: block; height: 100%; transition: width .25s; }
+  .bar em { position: absolute; inset: 0; font-style: normal; font-size: 10px; line-height: 13px;
+    text-align: center; text-shadow: 0 1px 2px #000; }
+  #hpFill { background: linear-gradient(90deg, #ff5a4e, #ffb04e); }
+  #mpFill { background: linear-gradient(90deg, #2e9bff, #7df0ff); }
+  #xpFill { background: linear-gradient(90deg, #ffd23e, #fff3a0); }
+  #res { display: flex; gap: 12px; margin-top: 7px; font-size: 14px; font-weight: 700; flex-wrap: wrap; }
+  #res b { color: #ffe2a0; }
+  #quest { position: absolute; top: 12px; right: 12px; width: 306px; padding: 12px 15px; z-index: 5; }
+  #quest h3 { margin: 0 0 4px; color: #ffe2a0; font-size: 17px; }
+  #quest p { margin: 0; line-height: 1.55; font-size: 14px; }
+  #quest small { color: #bfe9ff; }
+  #chain { margin-top: 8px; font-size: 12px; line-height: 1.75; color: #cfe8dd; }
+  #chain .done { color: #8fe6a8; }
+  #chain .cur { color: #ffe2a0; font-weight: 800; }
+  #mini { position: absolute; right: 12px; bottom: 12px; width: 184px; height: 184px; border-radius: 16px;
+    border: 2px solid rgba(255,214,130,.95); box-shadow: 0 8px 24px rgba(0,0,0,.42); z-index: 5; background: #5d9c6e; }
+  #clock { position: absolute; right: 12px; bottom: 204px; padding: 6px 12px; z-index: 5; font-weight: 700; color: #ffe2a0; }
+  #btns { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; z-index: 6; flex-wrap: wrap; max-width: 48vw; }
+  button { cursor: pointer; border: 1px solid rgba(255,214,130,.85);
+    background: linear-gradient(180deg, rgba(24,74,80,.94), rgba(10,42,52,.94)); color: #fff;
+    border-radius: 12px; padding: 9px 13px; font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3); font-family: inherit; }
+  button:hover { filter: brightness(1.28); }
+  button:active { transform: scale(.96); }
+  #banner { position: absolute; top: 15%; left: 50%; transform: translate(-50%,-50%); text-align: center;
+    z-index: 7; opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 3px 14px rgba(0,0,0,.7); }
+  #banner h1 { margin: 0; font-size: 46px; letter-spacing: 10px; color: #fff3cf; }
+  #banner p { margin: 4px 0; font-size: 16px; letter-spacing: 4px; color: #d8f4ff; }
+  #toast { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 8; padding: 10px 20px;
+    font-weight: 800; color: #ffe2a0; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+  #talk { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(690px,94vw);
+    z-index: 9; padding: 14px 18px 14px 122px; min-height: 114px; display: none; }
+  #talk img { position: absolute; left: 12px; bottom: 0; height: 132px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+  #talk h3 { margin: 0; color: #ffe2a0; }
+  #talk p { margin: 6px 0; line-height: 1.65; }
+  #talk small { color: #bfe9ff; }
+  #bag, #help { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 10;
+    width: min(580px,94vw); padding: 18px; display: none; }
+  #bag h2, #help h2 { margin: 0 0 12px; color: #ffe2a0; letter-spacing: 3px; }
+  #slots { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+  .slot { background: rgba(255,255,255,.09); border: 1px solid rgba(255,214,130,.5);
+    border-radius: 14px; padding: 8px; text-align: center; font-size: 13px; }
+  .slot img { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+  .slot b { display: block; color: #ffe2a0; margin-top: 2px; }
+  .slot button { padding: 4px 10px; font-size: 12px; margin-top: 5px; }
+  #help p { line-height: 1.95; margin: 0; }
+  #start, #win { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; }
+  #start { background: radial-gradient(ellipse at 50% 35%, rgba(20,80,90,.22), rgba(4,24,34,.68)); }
+  #win { display: none; background: rgba(4,24,34,.5); }
+  #start .card, #win .card { width: min(740px,95vw); padding: 26px 34px; text-align: center; position: relative; overflow: hidden; }
+  #start h1 { margin: 0; font-size: 54px; letter-spacing: 14px; color: #fff3cf; text-shadow: 0 4px 20px rgba(255,180,0,.5); }
+  #start h2 { margin: 6px 0 10px; font-size: 16px; letter-spacing: 6px; color: #9be7ff; font-weight: 600; }
+  #start p, #win p { line-height: 1.85; margin: 8px auto; max-width: 580px; }
+  #startHero { height: 186px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
+  #play, #again { font-size: 20px; padding: 14px 46px; border-radius: 16px;
+    background: linear-gradient(180deg, #ffb63e, #e07b1f); border-color: #ffe2a0; margin-top: 10px; }
+  #win h1 { color: #ffe2a0; letter-spacing: 6px; margin: 0 0 10px; font-size: 42px; }
+  #joy { position: absolute; left: 26px; bottom: 92px; width: 118px; height: 118px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.55); background: rgba(0,0,0,.22); z-index: 6; display: none; }
+  #stick { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255,226,160,.88); transform: translate(-50%,-50%); }
+  #touchBtns { position: absolute; right: 212px; bottom: 22px; z-index: 6; display: none; gap: 10px; }
+  #touchBtns button { width: 62px; height: 62px; border-radius: 50%; font-size: 15px; padding: 0; }
+  @media (pointer: coarse) { #joy { display: block; } #touchBtns { display: flex; } #btns { bottom: auto; top: 158px; } }
+  @media (max-width: 760px) {
+    #quest { width: 212px; } #chain { display: none; } #hud { min-width: 192px; }
+    #mini { width: 118px; height: 118px; } #clock { bottom: 140px; } #touchBtns { right: 144px; }
+    #start h1 { font-size: 38px; letter-spacing: 8px; } #banner h1 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="panel">
+  <div class="name">哪吒 <span id="lv">Lv.1</span></div>
+  <div class="bar"><i id="hpFill"></i><em id="hpText"></em></div>
+  <div class="bar"><i id="mpFill"></i><em id="mpText"></em></div>
+  <div class="bar"><i id="xpFill"></i><em id="xpText"></em></div>
+  <div id="res">
+    <span>🔮 灵珠 <b id="orbN">0/12</b></span>
+    <span>🪙 铜钱 <b id="coinN">0</b></span>
+    <span>⚔️ 斩妖 <b id="killN">0</b></span>
+  </div>
+</div>
+
+<div id="quest" class="panel">
+  <h3 id="questTitle">主线 · 云海九州</h3>
+  <p id="questText"></p>
+  <small id="questHint"></small>
+  <div id="chain"></div>
+</div>
+
+<div id="clock" class="panel">☀ 白天</div>
+<canvas id="mini" width="184" height="184"></canvas>
+
+<div id="btns">
+  <button id="bagBtn">🎒 背包 (B)</button>
+  <button id="soundBtn">🔊 音效开</button>
+  <button id="dayBtn">🌙 切换昼夜</button>
+  <button id="helpBtn">❓ 玩法</button>
+</div>
+
+<div id="banner"><h1></h1><p></p></div>
+<div id="toast" class="panel"></div>
+
+<div id="talk" class="panel">
+  <img id="talkImg" alt="">
+  <h3 id="talkName"></h3>
+  <p id="talkText"></p>
+  <small>按 E / 点按继续</small>
+</div>
+
+<div id="bag" class="panel">
+  <h2>🎒 背包</h2>
+  <div id="slots"></div>
+  <p>Q 吃仙桃回血 · R 喝灵液回蓝 · 宝箱里有玉钥匙、青铜镜、龙鳞盾等宝物</p>
+  <button id="bagClose">关闭</button>
+</div>
+
+<div id="help" class="panel">
+  <h2>❓ 玩法</h2>
+  <p>
+    WASD / 方向键 / 拖动摇杆：移动，Shift 疾跑，鼠标滚轮缩放<br>
+    J 或点击画面：火尖枪攻击（朝鼠标方向）<br>
+    K：风火轮范围技能（耗蓝） · 空格：疾风闪避<br>
+    E：与村民对话 / 开宝箱 / 上船下船<br>
+    B：背包 · Q：仙桃 · R：灵液 · M：音效 · N：昼夜 · P：暂停<br>
+    集齐 12 颗灵珠、完成任务链，击败玉宫守将，登上左上云海玉宫通关。<br>
+    码头的小船能载你渡海抄近路；妖卫会追击，血量低时吃仙桃或回村庄。
+  </p>
+  <button id="helpClose">关闭</button>
+</div>
+
+<div id="joy"><div id="stick"></div></div>
+<div id="touchBtns">
+  <button id="tAtk">攻击</button>
+  <button id="tSkill">风火轮</button>
+  <button id="tTalk">对话</button>
+</div>
+
+<div id="start">
+  <div class="card panel">
+    <img id="startHero" src="assets/hero.webp" alt="哪吒">
+    <h1>云海九州</h1>
+    <h2>开 放 世 界 · 灵 珠 归 位</h2>
+    <p>云海玉宫、红瓦村庄、樱花林、竹海、麦田、莲湖、海边码头——整张九州任你探索。
+       接村民任务、斩巡逻妖卫、开宝箱寻宝、乘船渡海，集齐 <b>12 颗灵珠</b> 登上玉宫。</p>
+    <p>WASD 移动 · J/点击 攻击 · K 风火轮 · 空格 闪避 · E 对话/开箱/上船 · B 背包</p>
+    <button id="play">▶ 进入九州</button>
+  </div>
+</div>
+
+<div id="win">
+  <div class="card panel">
+    <h1>🏆 灵珠归位</h1>
+    <p id="winText"></p>
+    <button id="again">再玩一次</button>
+  </div>
+</div>
+
+<script src="src/world.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
